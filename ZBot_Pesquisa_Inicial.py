@@ -92,8 +92,8 @@ if __name__ == "__main__":
     # Crie um arquivo .txt e um .xml de teste na sua máquina para validar
     # e substitua os caminhos abaixo:
     
-    arquivo_teste_txt = Path(r"C:\Caminho\Para\teste.txt")
-    arquivo_teste_xml = Path(r"C:\Caminho\Para\teste.xml")
+    arquivo_teste_txt = Path(r"C:\Users\Micro\Downloads\Frases.txt")
+    arquivo_teste_xml = Path(r"C:\Users\Micro\Downloads\35251102855701000138550010000343791674313888.xml")
     
     print("--- Testando Leitura de TXT ---")
     if arquivo_teste_txt.exists():
