@@ -352,17 +352,26 @@ class ZBotApp:
             self.entry_pasta.insert(0, pasta)
 
     def log(self, mensagem, tag=None, caminho_arquivo=None):
-        """Escreve na área de texto e rola para o final. Se for link, adiciona a ação de clique."""
+        """Escreve na área de texto e rola para o final. Cria links únicos e clicáveis."""
         self.txt_log.config(state=tk.NORMAL) # Habilita edição
         
         if tag == "link" and caminho_arquivo:
-            # Insere o texto com a formatação de link
-            inicio = self.txt_log.index(tk.INSERT)
-            self.txt_log.insert(tk.END, mensagem, "link")
-            fim = self.txt_log.index(tk.INSERT)
+            # A MÁGICA DA CORREÇÃO AQUI:
+            # Criamos um contador para gerar um ID único para cada arquivo encontrado
+            if not hasattr(self, 'contador_links'):
+                self.contador_links = 0
+            self.contador_links += 1
             
-            # Vincula o clique (Botão esquerdo do mouse) APENAS a este trecho específico para abrir o arquivo
-            self.txt_log.tag_bind("link", "<Button-1>", lambda e, path=caminho_arquivo: os.startfile(path), add="+")
+            # Criamos uma tag invisível exclusiva para esse arquivo. Ex: "clique_1"
+            tag_unica = f"clique_{self.contador_links}"
+            
+            # Inserimos o texto aplicando DUAS tags: 
+            # 1. "link" (que já configuramos para ficar azulzinho)
+            # 2. tag_unica (que vamos usar para o clique isolado)
+            self.txt_log.insert(tk.END, mensagem, ("link", tag_unica))
+            
+            # Amarramos o comando de abrir APENAS à tag exclusiva deste arquivo!
+            self.txt_log.tag_bind(tag_unica, "<Button-1>", lambda e, path=caminho_arquivo: os.startfile(path))
         else:
             self.txt_log.insert(tk.END, mensagem)
             
