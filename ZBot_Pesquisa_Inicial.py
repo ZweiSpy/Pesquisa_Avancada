@@ -1,6 +1,8 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import fitz  # Lembre-se: fitz é o PyMuPDF!
+import pandas as pd
+
 
 
 def mapear_arquivos(diretorio_alvo):
@@ -73,20 +75,6 @@ def ler_xml(caminho_arquivo):
         print(f"Erro ao ler XML {caminho_arquivo.name}: {e}")
         return ""
 
-def extrair_texto(caminho_arquivo):
-    """
-    Roteador: recebe o objeto Path, verifica a extensão e chama a função correta.
-    """
-    extensao = caminho_arquivo.suffix.lower() # Garante que '.TXT' e '.txt' sejam tratados iguais
-    
-    if extensao == '.txt':
-        return ler_txt(caminho_arquivo)
-    elif extensao == '.xml':
-        return ler_xml(caminho_arquivo)
-    else:
-        # Futuramente, colocaremos o leitor de PDF aqui
-        return ""
-
 def ler_pdf(caminho_arquivo):
     """
     Abre o PDF, percorre todas as páginas e extrai o texto.
@@ -111,6 +99,33 @@ def ler_pdf(caminho_arquivo):
         print(f"Erro ao ler PDF {caminho_arquivo.name}: {e}")
         return ""
 
+
+    
+def ler_xlsx(caminho_arquivo):
+    """
+    Abre o Excel, percorre todas as abas e converte os dados da tabela em texto puro.
+    """
+    try:
+        # O pulo do gato: sheet_name=None faz o pandas carregar TODAS as abas do arquivo de uma vez
+        # Ele retorna um dicionário onde a chave é o nome da aba e o valor é o DataFrame (a tabela)
+        arquivo_excel = pd.read_excel(caminho_arquivo, sheet_name=None, engine='openpyxl')
+        
+        textos_extraidos = []
+        
+        # Percorre cada aba encontrada no arquivo
+        for nome_aba, dataframe in arquivo_excel.items():
+            # Converte a tabela inteira (DataFrame) em uma grande string (texto)
+            # index=False esconde o número das linhas, e na_rep='' troca células vazias por nada
+            texto_da_aba = dataframe.to_string(index=False, na_rep='')
+            textos_extraidos.append(texto_da_aba)
+            
+        # Junta o texto de todas as abas separando-as com quebras de linha
+        return "\n".join(textos_extraidos)
+        
+    except Exception as e:
+        print(f"Erro ao ler XLSX {caminho_arquivo.name}: {e}")
+        return ""
+
 def extrair_texto(caminho_arquivo):
     """
     Roteador: recebe o objeto Path, verifica a extensão e chama a função correta.
@@ -123,6 +138,8 @@ def extrair_texto(caminho_arquivo):
         return ler_xml(caminho_arquivo)
     elif extensao == '.pdf':
         return ler_pdf(caminho_arquivo)
+    elif extensao in ['.xlsx', '.xls']: # Adicionamos suporte ao Excel aqui!
+        return ler_xlsx(caminho_arquivo)
     else:
         return ""
     
@@ -153,10 +170,10 @@ def extrair_texto(caminho_arquivo):
 # ==========================================
 # ÁREA DE TESTE ISOLADO (MÓDULO 3)
 # ==========================================
-if __name__ == "__main__":
+#if __name__ == "__main__":
     # Teste prático do PDF
     # Pegue um PDF qualquer (um boleto, um contrato ou comprovante) para testar
-    arquivo_teste_pdf = Path(r"C:\Caminho\Para\teste.pdf")
+    arquivo_teste_pdf = Path(r"C:\Users\Micro\Downloads\relatorio-consolidado-mensal-2025-dezembro.pdf")
     
     print("\n--- Testando Leitura de PDF ---")
     if arquivo_teste_pdf.exists():
@@ -165,3 +182,18 @@ if __name__ == "__main__":
         print(conteudo_pdf[:500])
     else:
         print("Arquivo PDF não encontrado para teste.")
+
+# ==========================================
+# ÁREA DE TESTE ISOLADO (MÓDULO 4)
+# ==========================================
+if __name__ == "__main__":
+    # Crie ou pegue uma planilha Excel qualquer com alguns dados de teste
+    arquivo_teste_xlsx = Path(r"C:\Users\Micro\Downloads\visao_contas_a_pagar (1).xlsx")
+    
+    print("\n--- Testando Leitura de Excel ---")
+    if arquivo_teste_xlsx.exists():
+        conteudo_xlsx = extrair_texto(arquivo_teste_xlsx)
+        print("Dados extraídos do Excel:")
+        print(conteudo_xlsx[:500]) # Mostra os primeiros 500 caracteres
+    else:
+        print("Arquivo Excel não encontrado para teste.")
