@@ -2,8 +2,11 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 import fitz  # Lembre-se: fitz é o PyMuPDF!
 import pandas as pd
+import warnings 
 
 
+# Silencia os avisos chatos do openpyxl
+warnings.filterwarnings('ignore', category=UserWarning, module='openpyxl')
 
 def mapear_arquivos(diretorio_alvo):
     """
@@ -233,7 +236,7 @@ def investigar_arquivo(caminho_arquivo, termo_procurado):
 # ==========================================
 if __name__ == "__main__":
     # 1. Defina a pasta onde estão os arquivos misturados (PDFs, Excel, XML...)
-    pasta_alvo = Path(r"C:")
+    pasta_alvo = Path(r"C:\Users\Micro\Downloads")
     
     # 2. O que você quer achar? (Pode ser um CNPJ, nome de fornecedor, código de referência)
     termo_busca = "BBAS3" 
@@ -258,3 +261,33 @@ if __name__ == "__main__":
     # Resumo Final
     print("-" * 50)
     print(f"Busca concluída! {len(resultados_encontrados)} arquivos encontrados.")
+
+    # ==========================================
+    # GERAÇÃO DO RELATÓRIO EXCEL
+    # ==========================================
+    print("-" * 50)
+    print(f"Busca concluída! {len(resultados_encontrados)} arquivos encontrados.")
+    
+    # Só gera o Excel se tiver encontrado alguma coisa
+    if resultados_encontrados:
+        print("Gerando planilha de resultados...")
+        
+        # Transforma a nossa lista de resultados em um DataFrame (a tabela do Pandas)
+        df_resultados = pd.DataFrame(resultados_encontrados)
+        
+        # Opcional: Renomear as colunas para o Excel ficar mais bonito
+        df_resultados.rename(columns={
+            'arquivo': 'Nome do Arquivo',
+            'caminho': 'Caminho Completo',
+            'encontrado_em': 'Onde foi encontrado'
+        }, inplace=True)
+        
+        # Cria um nome dinâmico para o arquivo de saída
+        nome_arquivo_saida = f"Relatorio_Busca_{termo_busca}.xlsx"
+        
+        # Exporta para Excel. O index=False evita que o Pandas crie uma coluna extra com a numeração das linhas
+        df_resultados.to_excel(nome_arquivo_saida, index=False, engine='openpyxl')
+        
+        print(f"Sucesso! Relatório salvo no seu projeto como: '{nome_arquivo_saida}'")
+    else:
+        print("Nenhum arquivo gerado, pois o termo não foi encontrado.")
