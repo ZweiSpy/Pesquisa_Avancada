@@ -3,6 +3,10 @@ import xml.etree.ElementTree as ET
 import fitz  # Lembre-se: fitz é o PyMuPDF!
 import pandas as pd
 import warnings 
+import os
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox
+import threading
 
 
 # Silencia os avisos chatos do openpyxl
@@ -234,7 +238,7 @@ def investigar_arquivo(caminho_arquivo, termo_procurado):
 # ==========================================
 # O MOTOR PRINCIPAL (JUNTANDO TUDO)
 # ==========================================
-if __name__ == "__main__":
+#if __name__ == "__main__":
     # 1. Defina a pasta onde estão os arquivos misturados (PDFs, Excel, XML...)
     pasta_alvo = Path(r"C:\Users\Micro\Downloads")
     
@@ -291,3 +295,134 @@ if __name__ == "__main__":
         print(f"Sucesso! Relatório salvo no seu projeto como: '{nome_arquivo_saida}'")
     else:
         print("Nenhum arquivo gerado, pois o termo não foi encontrado.")
+
+# ==========================================
+# INTERFACE GRÁFICA (TKINTER)
+# ==========================================
+class ZBotApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("ZBot Pesquisa Avançada - Projeto Arquiteto - V1.0")
+        self.root.geometry("800x600")
+        
+        # --- Frame Superior (Inputs) ---
+        frame_inputs = tk.Frame(root, padx=20, pady=20)
+        frame_inputs.pack(fill=tk.X)
+        
+        # Seleção de Pasta
+        tk.Label(frame_inputs, text="Pasta Alvo:", font=("Arial", 10, "bold")).grid(row=0, column=0, sticky="w", pady=5)
+        self.entry_pasta = tk.Entry(frame_inputs, width=60)
+        self.entry_pasta.grid(row=0, column=1, padx=10, pady=5)
+        # Já deixa a sua pasta de Downloads como padrão para facilitar os testes
+        self.entry_pasta.insert(0, r"C:\Users\Micro\Downloads") 
+        tk.Button(frame_inputs, text="Procurar...", command=self.selecionar_pasta).grid(row=0, column=2, pady=5)
+        
+        # Termo de Busca
+        tk.Label(frame_inputs, text="Termo de Busca:", font=("Arial", 10, "bold")).grid(row=1, column=0, sticky="w", pady=5)
+        self.entry_termo = tk.Entry(frame_inputs, width=60)
+        self.entry_termo.grid(row=1, column=1, padx=10, pady=5)
+        
+        # Botão Iniciar
+        self.btn_buscar = tk.Button(frame_inputs, text="Iniciar Pesquisa", bg="#4CAF50", fg="white", font=("Arial", 10, "bold"), command=self.iniciar_thread_busca)
+        self.btn_buscar.grid(row=2, column=1, pady=15, sticky="ew")
+        
+        # --- Frame Inferior (Resultados) ---
+        frame_resultados = tk.Frame(root, padx=20, pady=10)
+        frame_resultados.pack(fill=tk.BOTH, expand=True)
+        
+        tk.Label(frame_resultados, text="Resultados da Busca:", font=("Arial", 10, "bold")).pack(anchor="w")
+        
+        # Área de Texto com Scrollbar
+        scrollbar = tk.Scrollbar(frame_resultados)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        
+        self.txt_log = tk.Text(frame_resultados, yscrollcommand=scrollbar.set, font=("Consolas", 10), bg="#1e1e1e", fg="#d4d4d4")
+        self.txt_log.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar.config(command=self.txt_log.yview)
+        
+        # Configurando a "tag" que fará o texto virar um link clicável
+        self.txt_log.tag_config("link", foreground="#569cd6", underline=True)
+        self.txt_log.tag_bind("link", "<Enter>", lambda e: self.txt_log.config(cursor="hand2"))
+        self.txt_log.tag_bind("link", "<Leave>", lambda e: self.txt_log.config(cursor=""))
+
+    def selecionar_pasta(self):
+        pasta = filedialog.askdirectory()
+        if pasta:
+            self.entry_pasta.delete(0, tk.END)
+            self.entry_pasta.insert(0, pasta)
+
+    def log(self, mensagem, tag=None, caminho_arquivo=None):
+        """Escreve na área de texto e rola para o final. Se for link, adiciona a ação de clique."""
+        self.txt_log.config(state=tk.NORMAL) # Habilita edição
+        
+        if tag == "link" and caminho_arquivo:
+            # Insere o texto com a formatação de link
+            inicio = self.txt_log.index(tk.INSERT)
+            self.txt_log.insert(tk.END, mensagem, "link")
+            fim = self.txt_log.index(tk.INSERT)
+            
+            # Vincula o clique (Botão esquerdo do mouse) APENAS a este trecho específico para abrir o arquivo
+            self.txt_log.tag_bind("link", "<Button-1>", lambda e, path=caminho_arquivo: os.startfile(path), add="+")
+        else:
+            self.txt_log.insert(tk.END, mensagem)
+            
+        self.txt_log.insert(tk.END, "\n")
+        self.txt_log.see(tk.END) # Auto-scroll
+        self.txt_log.config(state=tk.DISABLED) # Trava edição para o usuário
+
+    def iniciar_thread_busca(self):
+        pasta = self.entry_pasta.get()
+        termo = self.entry_termo.get()
+        
+        if not pasta or not termo:
+            messagebox.showwarning("Atenção", "Preencha a pasta e o termo de busca.")
+            return
+            
+        # Limpa o log e desabilita o botão para não clicar duas vezes
+        self.txt_log.config(state=tk.NORMAL)
+        self.txt_log.delete(1.0, tk.END)
+        self.txt_log.config(state=tk.DISABLED)
+        self.btn_buscar.config(state=tk.DISABLED, text="Buscando...")
+        
+        # Joga a execução para uma Thread separada
+        thread = threading.Thread(target=self.executar_busca, args=(pasta, termo))
+        thread.start()
+
+    def executar_busca(self, pasta_alvo, termo_busca):
+        """O antigo Motor Principal, agora adaptado para a Interface."""
+        caminho = Path(pasta_alvo)
+        self.log(f"[*] Mapeando o diretório: {caminho} ...")
+        
+        lista_de_arquivos = mapear_arquivos(caminho)
+        resultados_encontrados = []
+        
+        self.log(f"[*] {len(lista_de_arquivos)} arquivos encontrados. Iniciando varredura por: '{termo_busca}'...\n")
+        
+        for arquivo in lista_de_arquivos:
+            resultado = investigar_arquivo(arquivo, termo_busca)
+            
+            if resultado:
+                resultados_encontrados.append(resultado)
+                # Formata a saída visual
+                self.log(f"[ACHOU!] {arquivo.name} (em: {resultado['encontrado_em']})")
+                self.log(f"  ↳ Abrir arquivo: ", tag=None) # Sem quebra de linha
+                # Aqui a mágica do clique acontece!
+                self.log(f"{resultado['caminho']}", tag="link", caminho_arquivo=resultado['caminho'])
+                self.log("-" * 40)
+
+        self.log(f"\n[*] Busca concluída! {len(resultados_encontrados)} arquivos com o termo '{termo_busca}'.")
+        
+        # Mantivemos a geração do Excel conforme você pediu
+        if resultados_encontrados:
+            df_resultados = pd.DataFrame(resultados_encontrados)
+            nome_arquivo_saida = f"Relatorio_Busca_{termo_busca}.xlsx"
+            df_resultados.to_excel(nome_arquivo_saida, index=False, engine='openpyxl')
+            self.log(f"[*] Relatório Excel gerado: '{nome_arquivo_saida}'")
+            
+        # Restaura o botão
+        self.btn_buscar.config(state=tk.NORMAL, text="Iniciar Pesquisa")
+
+if __name__ == "__main__":
+    janela_principal = tk.Tk()
+    app = ZBotApp(janela_principal)
+    janela_principal.mainloop()
