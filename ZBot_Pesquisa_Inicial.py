@@ -1,5 +1,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
+import fitz  # Lembre-se: fitz é o PyMuPDF!
+
 
 def mapear_arquivos(diretorio_alvo):
     """
@@ -85,10 +87,49 @@ def extrair_texto(caminho_arquivo):
         # Futuramente, colocaremos o leitor de PDF aqui
         return ""
 
+def ler_pdf(caminho_arquivo):
+    """
+    Abre o PDF, percorre todas as páginas e extrai o texto.
+    """
+    texto_extraido = []
+    try:
+        # Abre o documento PDF
+        documento = fitz.open(caminho_arquivo)
+        
+        # Faz um loop por todas as páginas do arquivo
+        for pagina in documento:
+            # Extrai o texto da página atual e adiciona à nossa lista
+            texto_extraido.append(pagina.get_text())
+            
+        # Fecha o documento para liberar a memória do computador
+        documento.close()
+        
+        # Junta o texto de todas as páginas com uma quebra de linha entre elas
+        return "\n".join(texto_extraido)
+        
+    except Exception as e:
+        print(f"Erro ao ler PDF {caminho_arquivo.name}: {e}")
+        return ""
+
+def extrair_texto(caminho_arquivo):
+    """
+    Roteador: recebe o objeto Path, verifica a extensão e chama a função correta.
+    """
+    extensao = caminho_arquivo.suffix.lower()
+    
+    if extensao == '.txt':
+        return ler_txt(caminho_arquivo)
+    elif extensao == '.xml':
+        return ler_xml(caminho_arquivo)
+    elif extensao == '.pdf':
+        return ler_pdf(caminho_arquivo)
+    else:
+        return ""
+    
 # ==========================================
 # ÁREA DE TESTE ISOLADO (MÓDULO 2)
 # ==========================================
-if __name__ == "__main__":
+#if __name__ == "__main__":
     # Crie um arquivo .txt e um .xml de teste na sua máquina para validar
     # e substitua os caminhos abaixo:
     
@@ -108,3 +149,19 @@ if __name__ == "__main__":
         print(conteudo_xml[:200])
     else:
         print("Arquivo XML não encontrado para teste.")
+
+# ==========================================
+# ÁREA DE TESTE ISOLADO (MÓDULO 3)
+# ==========================================
+if __name__ == "__main__":
+    # Teste prático do PDF
+    # Pegue um PDF qualquer (um boleto, um contrato ou comprovante) para testar
+    arquivo_teste_pdf = Path(r"C:\Caminho\Para\teste.pdf")
+    
+    print("\n--- Testando Leitura de PDF ---")
+    if arquivo_teste_pdf.exists():
+        conteudo_pdf = extrair_texto(arquivo_teste_pdf)
+        # Vamos imprimir os 500 primeiros caracteres para ver como a formatação vem
+        print(conteudo_pdf[:500])
+    else:
+        print("Arquivo PDF não encontrado para teste.")
