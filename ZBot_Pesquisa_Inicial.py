@@ -143,6 +143,36 @@ def extrair_texto(caminho_arquivo):
     else:
         return ""
     
+def investigar_arquivo(caminho_arquivo, termo_procurado):
+    """
+    Verifica se o termo procurado está no nome do arquivo ou no seu conteúdo.
+    Retorna um dicionário com o resultado ou None se não encontrar.
+    """
+    # Padroniza a busca para minúsculas
+    termo = termo_procurado.lower()
+    
+    # 1. Busca rápida: Olha primeiro para o nome do arquivo
+    if termo in caminho_arquivo.name.lower():
+        return {
+            "arquivo": caminho_arquivo.name,
+            "caminho": str(caminho_arquivo.resolve()),
+            "encontrado_em": "Nome do Arquivo"
+        }
+        
+    # 2. Busca profunda: Se não está no nome, extrai o texto e procura lá dentro
+    # Chama o nosso "roteador" que decide se abre como PDF, Excel, XML, etc.
+    conteudo_extraido = extrair_texto(caminho_arquivo)
+    
+    if termo in conteudo_extraido.lower():
+        return {
+            "arquivo": caminho_arquivo.name,
+            "caminho": str(caminho_arquivo.resolve()),
+            "encontrado_em": "Conteúdo Interno"
+        }
+        
+    # Se não achou em lugar nenhum, retorna vazio
+    return None
+    
 # ==========================================
 # ÁREA DE TESTE ISOLADO (MÓDULO 2)
 # ==========================================
@@ -186,7 +216,7 @@ def extrair_texto(caminho_arquivo):
 # ==========================================
 # ÁREA DE TESTE ISOLADO (MÓDULO 4)
 # ==========================================
-if __name__ == "__main__":
+#if __name__ == "__main__":
     # Crie ou pegue uma planilha Excel qualquer com alguns dados de teste
     arquivo_teste_xlsx = Path(r"C:\Users\Micro\Downloads\visao_contas_a_pagar (1).xlsx")
     
@@ -197,3 +227,34 @@ if __name__ == "__main__":
         print(conteudo_xlsx[:500]) # Mostra os primeiros 500 caracteres
     else:
         print("Arquivo Excel não encontrado para teste.")
+
+# ==========================================
+# O MOTOR PRINCIPAL (JUNTANDO TUDO)
+# ==========================================
+if __name__ == "__main__":
+    # 1. Defina a pasta onde estão os arquivos misturados (PDFs, Excel, XML...)
+    pasta_alvo = Path(r"C:")
+    
+    # 2. O que você quer achar? (Pode ser um CNPJ, nome de fornecedor, código de referência)
+    termo_busca = "BBAS3" 
+    
+    print(f"Iniciando varredura na pasta: {pasta_alvo}")
+    print(f"Procurando por: '{termo_busca}'...\n")
+    
+    # Aciona o Explorador
+    lista_de_arquivos = mapear_arquivos(pasta_alvo)
+    
+    resultados_encontrados = []
+    
+    # Passa cada arquivo pelo Detetive
+    for arquivo in lista_de_arquivos:
+        resultado = investigar_arquivo(arquivo, termo_busca)
+        
+        # Se o detetive retornou algo (não é None), guardamos na lista
+        if resultado:
+            resultados_encontrados.append(resultado)
+            print(f"[ACHOU!] {arquivo.name} (em: {resultado['encontrado_em']})")
+
+    # Resumo Final
+    print("-" * 50)
+    print(f"Busca concluída! {len(resultados_encontrados)} arquivos encontrados.")
