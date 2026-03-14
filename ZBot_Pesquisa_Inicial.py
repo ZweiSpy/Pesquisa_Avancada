@@ -7,6 +7,8 @@ import os
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import threading
+import re
+
 
 
 # Silencia os avisos chatos do openpyxl
@@ -150,7 +152,7 @@ def extrair_texto(caminho_arquivo):
     else:
         return ""
     
-def investigar_arquivo(caminho_arquivo, termo_procurado):
+#def investigar_arquivo(caminho_arquivo, termo_procurado):
     """
     Verifica se o termo procurado está no nome do arquivo ou no seu conteúdo.
     Retorna um dicionário com o resultado ou None se não encontrar.
@@ -176,9 +178,24 @@ def investigar_arquivo(caminho_arquivo, termo_procurado):
             "caminho": str(caminho_arquivo.resolve()),
             "encontrado_em": "Conteúdo Interno"
         }
+    # ==========================================
+    # 3. O PULO DO GATO: BUSCA LIMPA (Ideal para CNPJ/CPF)
+    # ==========================================
+    # Remove espaços (\s), pontos (\.), traços (\-) e barras (\/)
+    termo_limpo = re.sub(r'[\s.\-\/]+', '', termo)
+    conteudo_limpo = re.sub(r'[\s.\-\/]+', '', conteudo_extraido)
+    
+    # Só faz essa busca se sobrou alguma coisa no termo limpo
+    if termo_limpo and (termo_limpo in conteudo_limpo):
+        return {
+            "arquivo": caminho_arquivo.name,
+            "caminho": str(caminho_arquivo.resolve()),
+            "encontrado_em": "Conteúdo Interno (Formatado/CNPJ)"
+        }
         
-    # Se não achou em lugar nenhum, retorna vazio
+    # Se não achou de jeito nenhum, retorna vazio
     return None
+        
     
 # ==========================================
 # ÁREA DE TESTE ISOLADO (MÓDULO 2)
@@ -295,6 +312,50 @@ def investigar_arquivo(caminho_arquivo, termo_procurado):
         print(f"Sucesso! Relatório salvo no seu projeto como: '{nome_arquivo_saida}'")
     else:
         print("Nenhum arquivo gerado, pois o termo não foi encontrado.")
+
+def investigar_arquivo(caminho_arquivo, termo_procurado):
+    """
+    Verifica se o termo está no nome ou no conteúdo.
+    Usa um fallback sem pontuação/espaços para achar CNPJs teimosos.
+    """
+    termo = termo_procurado.lower()
+    
+    # 1. Busca rápida no nome
+    if termo in caminho_arquivo.name.lower():
+        return {
+            "arquivo": caminho_arquivo.name,
+            "caminho": str(caminho_arquivo.resolve()),
+            "encontrado_em": "Nome do Arquivo"
+        }
+        
+    # Extrai o conteúdo para a busca profunda
+    conteudo_extraido = extrair_texto(caminho_arquivo).lower()
+    
+    # 2. Busca Exata no Conteúdo Interno
+    if termo in conteudo_extraido:
+        return {
+            "arquivo": caminho_arquivo.name,
+            "caminho": str(caminho_arquivo.resolve()),
+            "encontrado_em": "Conteúdo Interno"
+        }
+        
+    # ==========================================
+    # 3. O PULO DO GATO: BUSCA LIMPA (Ideal para CNPJ/CPF)
+    # ==========================================
+    # Remove espaços (\s), pontos (\.), traços (\-) e barras (\/)
+    termo_limpo = re.sub(r'[\s.\-\/]+', '', termo)
+    conteudo_limpo = re.sub(r'[\s.\-\/]+', '', conteudo_extraido)
+    
+    # Só faz essa busca se sobrou alguma coisa no termo limpo
+    if termo_limpo and (termo_limpo in conteudo_limpo):
+        return {
+            "arquivo": caminho_arquivo.name,
+            "caminho": str(caminho_arquivo.resolve()),
+            "encontrado_em": "Conteúdo Interno (Formatado)"
+        }
+        
+    # Se não achou de jeito nenhum, retorna vazio
+    return None
 
 # ==========================================
 # INTERFACE GRÁFICA (TKINTER)
@@ -422,11 +483,11 @@ class ZBotApp:
         self.log(f"\n[*] Busca concluída! {len(resultados_encontrados)} arquivos com o termo '{termo_busca}'.")
         
         # Mantivemos a geração do Excel conforme você pediu
-        if resultados_encontrados:
-            df_resultados = pd.DataFrame(resultados_encontrados)
-            nome_arquivo_saida = f"Relatorio_Busca_{termo_busca}.xlsx"
-            df_resultados.to_excel(nome_arquivo_saida, index=False, engine='openpyxl')
-            self.log(f"[*] Relatório Excel gerado: '{nome_arquivo_saida}'")
+        # if resultados_encontrados:
+        #     df_resultados = pd.DataFrame(resultados_encontrados)
+        #     nome_arquivo_saida = f"Relatorio_Busca_{termo_busca}.xlsx"
+        #     df_resultados.to_excel(nome_arquivo_saida, index=False, engine='openpyxl')
+        #     self.log(f"[*] Relatório Excel gerado: '{nome_arquivo_saida}'")
             
         # Restaura o botão
         self.btn_buscar.config(state=tk.NORMAL, text="Iniciar Pesquisa")
