@@ -184,7 +184,7 @@ def investigar_arquivo(caminho_arquivo, texto_busca, regra_logica):
 class ZBotApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("ZBot Pesquisa Avançada - Projeto Arquiteto - V1.0")
+        self.root.title("ZBot Pesquisa Avançada - Projeto Arquiteto - V2.2")
         self.root.geometry("800x600")
         
        # --- Frame Superior (Inputs) ---
