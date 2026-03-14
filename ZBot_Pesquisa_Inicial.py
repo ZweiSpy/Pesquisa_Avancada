@@ -195,7 +195,9 @@ class ZBotApp:
         tk.Label(frame_inputs, text="Pasta Alvo:", font=("Arial", 10, "bold")).grid(row=0, column=0, sticky="w", pady=5)
         self.entry_pasta = tk.Entry(frame_inputs, width=60)
         self.entry_pasta.grid(row=0, column=1, padx=10, pady=5)
-        self.entry_pasta.insert(0, r"C:\Users\Micro\Downloads") 
+        # Path.home() descobre o "C:\Users\NomeDoUsuarioLogado" automaticamente
+        pasta_padrao = Path.home() / "Downloads"
+        self.entry_pasta.insert(0, str(pasta_padrao)) 
         tk.Button(frame_inputs, text="Procurar...", command=self.selecionar_pasta).grid(row=0, column=2, pady=5)
         
         # Termo de Busca
