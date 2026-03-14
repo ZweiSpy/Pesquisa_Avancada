@@ -313,7 +313,7 @@ def extrair_texto(caminho_arquivo):
     else:
         print("Nenhum arquivo gerado, pois o termo não foi encontrado.")
 
-def investigar_arquivo(caminho_arquivo, termo_procurado):
+#def investigar_arquivo(caminho_arquivo, termo_procurado):
     """
     Verifica se o termo está no nome ou no conteúdo.
     Usa um fallback sem pontuação/espaços para achar CNPJs teimosos.
@@ -357,6 +357,53 @@ def investigar_arquivo(caminho_arquivo, termo_procurado):
     # Se não achou de jeito nenhum, retorna vazio
     return None
 
+def investigar_arquivo(caminho_arquivo, texto_busca, regra_logica):
+    """
+    Busca múltiplos termos separados por vírgula.
+    regra_logica pode ser "E" (todos) ou "OU" (qualquer um).
+    """
+    # Divide o texto pela vírgula e limpa os espaços em volta de cada palavra
+    termos = [t.strip().lower() for t in texto_busca.split(',')]
+    
+    # Extrai o conteúdo apenas uma vez por arquivo para economizar memória
+    conteudo_extraido = extrair_texto(caminho_arquivo).lower()
+    conteudo_limpo = re.sub(r'[\s.\-\/]+', '', conteudo_extraido)
+    nome_arquivo = caminho_arquivo.name.lower()
+    
+    termos_encontrados = []
+
+    # O detetive procura cada termo individualmente
+    for termo in termos:
+        termo_limpo = re.sub(r'[\s.\-\/]+', '', termo)
+        
+        # Verifica se achou no nome, no conteúdo normal ou no conteúdo "ninja" (sem pontuação)
+        if (termo in nome_arquivo) or (termo in conteudo_extraido) or (termo_limpo and termo_limpo in conteudo_limpo):
+            termos_encontrados.append(termo)
+
+    # ==========================================
+    # AVALIAÇÃO DA LÓGICA (E / OU)
+    # ==========================================
+    if regra_logica == "E":
+        # Se escolheu "E", a quantidade de termos achados tem que ser igual a quantidade pesquisada
+        if len(termos_encontrados) == len(termos) and len(termos) > 0:
+            return {
+                "arquivo": caminho_arquivo.name,
+                "caminho": str(caminho_arquivo.resolve()),
+                "encontrado_em": f"Conteúdo (Achou todos: {', '.join(termos_encontrados)})"
+            }
+            
+    elif regra_logica == "OU":
+        # Se escolheu "OU", basta ter achado pelo menos 1
+        if len(termos_encontrados) > 0:
+             return {
+                "arquivo": caminho_arquivo.name,
+                "caminho": str(caminho_arquivo.resolve()),
+                "encontrado_em": f"Conteúdo (Achou: {', '.join(termos_encontrados)})"
+            }
+
+    # Se não atendeu à regra, descarta o arquivo
+    return None
+
 # ==========================================
 # INTERFACE GRÁFICA (TKINTER)
 # ==========================================
@@ -366,7 +413,7 @@ class ZBotApp:
         self.root.title("ZBot Pesquisa Avançada - Projeto Arquiteto - V1.0")
         self.root.geometry("800x600")
         
-        # --- Frame Superior (Inputs) ---
+       # --- Frame Superior (Inputs) ---
         frame_inputs = tk.Frame(root, padx=20, pady=20)
         frame_inputs.pack(fill=tk.X)
         
@@ -374,18 +421,25 @@ class ZBotApp:
         tk.Label(frame_inputs, text="Pasta Alvo:", font=("Arial", 10, "bold")).grid(row=0, column=0, sticky="w", pady=5)
         self.entry_pasta = tk.Entry(frame_inputs, width=60)
         self.entry_pasta.grid(row=0, column=1, padx=10, pady=5)
-        # Já deixa a sua pasta de Downloads como padrão para facilitar os testes
         self.entry_pasta.insert(0, r"C:\Users\Micro\Downloads") 
         tk.Button(frame_inputs, text="Procurar...", command=self.selecionar_pasta).grid(row=0, column=2, pady=5)
         
         # Termo de Busca
-        tk.Label(frame_inputs, text="Termo de Busca:", font=("Arial", 10, "bold")).grid(row=1, column=0, sticky="w", pady=5)
+        tk.Label(frame_inputs, text="Termos (separados por vírgula):", font=("Arial", 10, "bold")).grid(row=1, column=0, sticky="w", pady=5)
         self.entry_termo = tk.Entry(frame_inputs, width=60)
         self.entry_termo.grid(row=1, column=1, padx=10, pady=5)
         
-        # Botão Iniciar
+        # Lógica de Busca (E / OU) - A NOVIDADE AQUI!
+        frame_opcoes = tk.Frame(frame_inputs)
+        frame_opcoes.grid(row=2, column=1, sticky="w", pady=5)
+        
+        self.var_logica = tk.StringVar(value="OU") # Padrão será "OU"
+        tk.Radiobutton(frame_opcoes, text="Qualquer termo (OU)", variable=self.var_logica, value="OU").pack(side=tk.LEFT, padx=10)
+        tk.Radiobutton(frame_opcoes, text="Todos os termos (E)", variable=self.var_logica, value="E").pack(side=tk.LEFT)
+        
+        # Botão Iniciar (agora na linha 3)
         self.btn_buscar = tk.Button(frame_inputs, text="Iniciar Pesquisa", bg="#4CAF50", fg="white", font=("Arial", 10, "bold"), command=self.iniciar_thread_busca)
-        self.btn_buscar.grid(row=2, column=1, pady=15, sticky="ew")
+        self.btn_buscar.grid(row=3, column=1, pady=15, sticky="ew")
         
         # --- Frame Inferior (Resultados) ---
         frame_resultados = tk.Frame(root, padx=20, pady=10)
@@ -440,56 +494,46 @@ class ZBotApp:
         self.txt_log.see(tk.END) # Auto-scroll
         self.txt_log.config(state=tk.DISABLED) # Trava edição para o usuário
 
-    def iniciar_thread_busca(self):
+   def iniciar_thread_busca(self):
         pasta = self.entry_pasta.get()
         termo = self.entry_termo.get()
+        regra = self.var_logica.get() # <--- Captura a regra (E ou OU)
         
         if not pasta or not termo:
             messagebox.showwarning("Atenção", "Preencha a pasta e o termo de busca.")
             return
             
-        # Limpa o log e desabilita o botão para não clicar duas vezes
         self.txt_log.config(state=tk.NORMAL)
         self.txt_log.delete(1.0, tk.END)
         self.txt_log.config(state=tk.DISABLED)
         self.btn_buscar.config(state=tk.DISABLED, text="Buscando...")
         
-        # Joga a execução para uma Thread separada
-        thread = threading.Thread(target=self.executar_busca, args=(pasta, termo))
+        # Passa a regra para a thread
+        thread = threading.Thread(target=self.executar_busca, args=(pasta, termo, regra))
         thread.start()
 
-    def executar_busca(self, pasta_alvo, termo_busca):
-        """O antigo Motor Principal, agora adaptado para a Interface."""
+   def executar_busca(self, pasta_alvo, termos_busca, regra_logica): # <--- Recebe a regra aqui
         caminho = Path(pasta_alvo)
         self.log(f"[*] Mapeando o diretório: {caminho} ...")
         
         lista_de_arquivos = mapear_arquivos(caminho)
-        resultados_encontrados = []
+        resultados_encontrados = 0 
         
-        self.log(f"[*] {len(lista_de_arquivos)} arquivos encontrados. Iniciando varredura por: '{termo_busca}'...\n")
+        self.log(f"[*] {len(lista_de_arquivos)} arquivos encontrados. Iniciando varredura por: '{termos_busca}' (Regra: {regra_logica})...\n")
         
         for arquivo in lista_de_arquivos:
-            resultado = investigar_arquivo(arquivo, termo_busca)
+            # Passa a regra para o detetive
+            resultado = investigar_arquivo(arquivo, termos_busca, regra_logica)
             
             if resultado:
-                resultados_encontrados.append(resultado)
-                # Formata a saída visual
+                # ... (o resto do seu código de imprimir os links continua exatamente igual aqui) ...
+                resultados_encontrados += 1
                 self.log(f"[ACHOU!] {arquivo.name} (em: {resultado['encontrado_em']})")
-                self.log(f"  ↳ Abrir arquivo: ", tag=None) # Sem quebra de linha
-                # Aqui a mágica do clique acontece!
+                self.log(f"  ↳ Abrir arquivo: ", tag=None)
                 self.log(f"{resultado['caminho']}", tag="link", caminho_arquivo=resultado['caminho'])
                 self.log("-" * 40)
 
-        self.log(f"\n[*] Busca concluída! {len(resultados_encontrados)} arquivos com o termo '{termo_busca}'.")
-        
-        # Mantivemos a geração do Excel conforme você pediu
-        # if resultados_encontrados:
-        #     df_resultados = pd.DataFrame(resultados_encontrados)
-        #     nome_arquivo_saida = f"Relatorio_Busca_{termo_busca}.xlsx"
-        #     df_resultados.to_excel(nome_arquivo_saida, index=False, engine='openpyxl')
-        #     self.log(f"[*] Relatório Excel gerado: '{nome_arquivo_saida}'")
-            
-        # Restaura o botão
+        self.log(f"\n[*] Busca concluída! {resultados_encontrados} arquivos encontrados.")
         self.btn_buscar.config(state=tk.NORMAL, text="Iniciar Pesquisa")
 
 if __name__ == "__main__":
