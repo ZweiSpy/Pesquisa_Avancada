@@ -43,3 +43,36 @@ python -m venv venv
 
 # Ative o ambiente virtual (Windows)
 .\venv\Scripts\activate
+```
+
+### 2. Instalando as Dependências
+Com o ambiente ativado, instale as bibliotecas necessárias:
+
+```
+pip install PyMuPDF pandas openpyxl
+```
+### 3. Rodando a Aplicação
+```
+python ZBot_Pesquisa_Inicial.py
+```
+## 📦 Como Compilar para Executável (.exe)
+### 1. Para distribuir o ZBot para computadores que não possuem o Python instalado, você pode gerar um executável standalone.
+```
+#Instale o PyInstaller no seu ambiente virtual:
+
+pip install pyinstaller
+```
+### 2. Rode o comando de compilação:
+```
+pyinstaller --onefile --noconsole ZBot_Pesquisa_Inicial.py
+```
+
+
+> **Nota:** O executável final será gerado dentro da pasta dist. O parâmetro --noconsole garante que a aplicação abra diretamente na interface gráfica, sem exibir o terminal do Windows no fundo. O primeiro carregamento do .exe pode levar alguns segundos enquanto o sistema descompacta as bibliotecas pesadas (como o Pandas). `
+
+
+
+## 💡 Casos de Uso Comuns
+* **Auditoria Fiscal:** Buscar um CNPJ específico (12.345.678/0001-90) em uma pasta com milhares de XMLs e PDFs de notas fiscais sem identificação no nome.
+
+* **Gestão Financeira:** Encontrar recibos ou comprovantes cruzando o nome do fornecedor e o ano (Exemplo na busca: Nome do Fornecedor, 2025 com a regra E ativada).
