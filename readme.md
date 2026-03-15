@@ -68,7 +68,8 @@ pyinstaller --onefile --noconsole ZBot_Pesquisa_Inicial.py
 ```
 
 
-> **Nota:** O executável final será gerado dentro da pasta dist. O parâmetro --noconsole garante que a aplicação abra diretamente na interface gráfica, sem exibir o terminal do Windows no fundo. O primeiro carregamento do .exe pode levar alguns segundos enquanto o sistema descompacta as bibliotecas pesadas (como o Pandas). `
+>[!Note]
+O executável final será gerado dentro da pasta dist. O parâmetro --noconsole garante que a aplicação abra diretamente na interface gráfica, sem exibir o terminal do Windows no fundo. O primeiro carregamento do .exe pode levar alguns segundos enquanto o sistema descompacta as bibliotecas pesadas (como o Pandas). `
 
 
 
