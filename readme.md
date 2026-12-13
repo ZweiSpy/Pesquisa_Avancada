@@ -1,5 +1,9 @@
 # 🕵️‍♂️ ZBot Pesquisa Avançada (Projeto Arquiteto)
 
+> **Repositório Oficial:** `https://github.com/ZweiSpy/Pesquisa_Avancada`
+> **Propriedade & Governança:** Vinícius Tavares de Miranda (**Zwei Coorporações LTDA**) — Motor precursor do *Cofre Fiscal Ninja* integrado ao `Zwei BPO Copilot`.
+
+
 O **ZBot Pesquisa Avançada** é um motor de busca desktop offline, desenvolvido em Python, focado em varredura profunda de dados. Ele foi criado para automatizar a localização de informações críticas (como CNPJs, códigos de referência, ativos ou termos contratuais) perdidas em meio a milhares de arquivos desestruturados e com nomenclaturas genéricas.
 
 Este módulo faz parte do ecossistema do **Projeto Arquiteto**, focando em eficiência, processamento local (sem dependência de APIs em nuvem) e precisão em arquivos financeiros e fiscais.
@@ -33,10 +37,10 @@ Para rodar o código-fonte, você precisará do Python instalado e de um ambient
 ### 1. Clonando o Repositório e Preparando o Ambiente
 ```bash
 # Clone o repositório
-git clone [https://github.com/SeuUsuario/zbot-pesquisa-avancada.git](https://github.com/SeuUsuario/zbot-pesquisa-avancada.git)
+git clone https://github.com/ZweiSpy/Pesquisa_Avancada.git
 
 # Entre na pasta do projeto
-cd zbot-pesquisa-avancada
+cd Pesquisa_Avancada
 
 # Crie o ambiente virtual (Recomendado)
 python -m venv venv
